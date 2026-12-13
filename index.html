@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0818">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <title>AURORA Authenticator</title>
 <style>
 * {
@@ -735,6 +735,10 @@ select,.manage input,.manage textarea{width:100%;height:47px;padding:0 13px;marg
             <label class="field" for="new-password-confirm">CONFIRM NOTUN PASSWORD</label>
             <input id="new-password-confirm" type="password" placeholder="CONFIRM NEW PASSWORD" autocomplete="new-password">
             <button class="submit" id="change-password" type="button">CHANGE PASSWORD ✦</button>
+            <div style="height:16px"></div>
+            <label class="field" for="github-token">GITHUB TOKEN (AUTO-SYNC)</label>
+            <input id="github-token" type="password" placeholder="github_pat_..." autocomplete="off">
+            <button class="submit" id="save-token" type="button">SAVE TOKEN + SYNC ✦</button>
             <button class="ghost" id="export-vault" type="button">EXPORT ENCRYPTED VAULT.JSON</button>
             <label class="import-label">Import vault.json
                 <input id="import-vault" type="file" accept=".json,application/json" hidden>
@@ -851,8 +855,10 @@ async function encryptVault() {
   return { v: 1, kdf: "PBKDF2-SHA256", iter: ITERATIONS, salt: b64(vaultSalt), iv: b64(iv), data: b64(data) };
 }
 async function saveVault() {
+  vault.updatedAt = new Date().toISOString();
   activeBlob = await encryptVault();
   localStorage.setItem(VAULT_KEY, JSON.stringify(activeBlob));
+  if (typeof syncToGitHub === "function") syncToGitHub();
 }
 async function decryptBlob(blob, password) {
   const salt = unb64(blob.salt);
@@ -1161,6 +1167,39 @@ $("save-password").addEventListener("click", async () => {
   renderSavedPassword();
   $("manage-msg").textContent = "Password encrypted save hoyeche ✦ Backup Codes-e paba.";
 });
+
+/* ---------- GitHub auto-sync (encrypted vault.json only) ---------- */
+let syncing = false;
+async function syncToGitHub() {
+  if (!vault || !vault.githubToken || syncing) return;
+  syncing = true;
+  const msg = $("manage-msg");
+  try {
+    const headers = { "Authorization": "Bearer " + vault.githubToken,
+      "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
+    const api = "https://api.github.com/repos/kamrul2vai/mr.allow/contents/vault.json";
+    let sha = null;
+    const cur = await fetch(api, { headers, cache: "no-store" });
+    if (cur.ok) sha = (await cur.json()).sha;
+    const body = { message: "Auto-sync encrypted vault",
+      content: btoa(JSON.stringify(activeBlob, null, 2)) };
+    if (sha) body.sha = sha;
+    const res = await fetch(api, { method: "PUT", headers, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error("GitHub sync holo na (" + res.status + ") — token check koro.");
+    msg.textContent = "Auto-sync hoyeche ✦ Sob phone-e update paba.";
+  } catch (e) {
+    msg.textContent = e.message || "Sync holo na — internet/token check koro.";
+  } finally { syncing = false; }
+}
+$("save-token").addEventListener("click", async () => {
+  const token = $("github-token").value.trim();
+  if (!token) { $("manage-msg").textContent = "Token dao."; return; }
+  vault.githubToken = token;
+  await saveVault();
+  $("github-token").value = "";
+  $("manage-msg").textContent = "Token encrypted save hoyeche, sync hocche…";
+  syncToGitHub();
+});
 $("export-vault").addEventListener("click", async () => {
   const blob = await encryptVault();
   const a = document.createElement("a");
@@ -1183,10 +1222,8 @@ $("import-vault").addEventListener("change", async e => {
 });
 
 (async () => {
-  if (!activeBlob) {
-    const remote = await remoteBlob();
-    if (remote) { activeBlob = remote; localStorage.setItem(VAULT_KEY, JSON.stringify(remote)); }
-  }
+  const remote = await remoteBlob();
+  if (remote) { activeBlob = remote; localStorage.setItem(VAULT_KEY, JSON.stringify(remote)); }
   refreshMode();
 })();
 
