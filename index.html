@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0818">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>AURORA Authenticator</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #0b0818;
+    --panel: rgba(35,18,43,.68);
+    --accent: #ff80c8;
+    --accent2: #9b8cff;
+    --text: #f3f7ff;
+    --muted: #a99bbf;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+button, input {
+    font: inherit;
+}
+
+/* ORIGINAL AURORA BACKGROUND */
+
+.ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: linear-gradient(
+        140deg, #210f2b, #101126, #0a1424
+    );
+}
+
+.ambient::before,
+.ambient::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    pointer-events: none;
+}
+
+.ambient::before {
+    background:
+        radial-gradient(
+            circle at 20% 30%,
+            #ff80c8 0, transparent 22%
+        ),
+        radial-gradient(
+            circle at 80% 70%,
+            #9b8cff 0, transparent 25%
+        ),
+        radial-gradient(
+            circle at 50% 50%,
+            #5a7dff 0, transparent 32%
+        );
+    filter: blur(65px);
+    opacity: .24;
+    animation: drift 5s ease-in-out infinite alternate;
+}
+
+.ambient::after {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(255,128,200,.10),
+            transparent 55%
+        );
+    animation: glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+    from {
+        transform: translate(3%, -2%) scale(1);
+    }
+    to {
+        transform: translate(-4%, 4%) scale(1.18);
+    }
+}
+
+@keyframes glow {
+    from { opacity: .4; }
+    to { opacity: 1; }
+}
+
+/* ORIGINAL MAIN CARD */
+
+.container {
+    width: min(365px, 100%);
+    max-height: calc(100dvh - 40px);
+    padding: 29px 26px;
+    position: relative;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid rgba(255,128,200,.35);
+    border-radius: 30px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+        0 30px 90px rgba(0,0,0,.5),
+        0 0 45px rgba(155,140,255,.09);
+    animation: appear .75s cubic-bezier(.2,.8,.2,1) both;
+    scrollbar-width: none;
+}
+
+.container::-webkit-scrollbar {
+    display: none;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ORIGINAL TOP LIGHT SHINE */
+
+.container::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--accent),
+        var(--accent2),
+        transparent
+    );
+    animation: shine 3s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes shine {
+    to { left: 100%; }
+}
+
+/* ORIGINAL FLOWER LOGO */
+
+.brand {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 21px;
+}
+
+.logo {
+    width: 57px;
+    height: 57px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--accent);
+    border-radius: 50% 50% 45% 15%;
+    color: var(--accent);
+    font-size: 25px;
+    font-weight: 800;
+    box-shadow: 0 0 25px rgba(255,128,200,.22);
+    transform: rotate(-8deg);
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    50% { translate: 0 -5px; }
+}
+
+/* ORIGINAL HEADINGS */
+
+h2 {
+    text-align: center;
+    font-size: 25px;
+    margin: 0 0 8px;
+    letter-spacing: -.6px;
+}
+
+.sub {
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    margin: 0 0 25px;
+}
+
+.screen {
+    display: none;
+    flex-direction: column;
+    animation: screenEnter .4s ease both;
+}
+
+.screen.active {
+    display: flex;
+}
+
+@keyframes screenEnter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ORIGINAL INPUTS */
+
+.field {
+    display: block;
+    font-size: 11px;
+    color: #d4c2e5;
+    margin: 0 0 8px;
+    letter-spacing: .6px;
+}
+
+.inputwrap {
+    position: relative;
+    margin-bottom: 17px;
+}
+
+.inputwrap input {
+    width: 100%;
+    height: 47px;
+    padding: 0 13px;
+    background: rgba(6,10,18,.65);
+    border: 1px solid rgba(255,128,200,.20);
+    border-radius: 10px;
+    color: white;
+    outline: none;
+    transition: .25s;
+    font-size: 14px;
+}
+
+.inputwrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255,128,200,.12);
+}
+
+.inputwrap input::placeholder {
+    color: #8d7d9d;
+}
+
+/* ORIGINAL BUTTON */
+
+.submit {
+    width: 100%;
+    height: 47px;
+    border: 0;
+    border-radius: 10px;
+    color: #1c1028;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    background: linear-gradient(
+        110deg, var(--accent), var(--accent2)
+    );
+    box-shadow: 0 8px 25px rgba(255,128,200,.18);
+    transition: transform .2s, filter .2s;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.submit:hover {
+    filter: brightness(1.12);
+    transform: translateY(-2px);
+}
+
+.submit:active {
+    transform: scale(.98);
+}
+
+.submit::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -35%;
+    width: 20%;
+    height: 200%;
+    background: rgba(255,255,255,.5);
+    transform: rotate(25deg);
+    animation: buttonshine 4s infinite;
+    pointer-events: none;
+}
+
+@keyframes buttonshine {
+    0%,65% { left: -35%; }
+    100% { left: 130%; }
+}
+
+/* ORIGINAL FOOTER */
+
+.foot {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    margin-top: 19px;
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 9px var(--accent);
+}
+
+.status {
+    text-align: center;
+    color: var(--muted);
+    font-size: 10px;
+    margin-top: 14px;
+    min-height: 12px;
+}
+
+/* ORIGINAL OTP DISPLAY */
+
+.data-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 22px 14px;
+    border: 1px solid rgba(255,128,200,.20);
+    border-radius: 15px;
+    background: rgba(6,10,18,.45);
+}
+
+.data-label {
+    font-size: 11px;
+    color: #d4c2e5;
+    letter-spacing: 1.5px;
+}
+
+#otp-code {
+    font-family: Consolas, monospace;
+    font-size: clamp(27px, 8vw, 35px);
+    font-weight: 700;
+    color: white;
+    letter-spacing: 5px;
+    overflow-wrap: anywhere;
+    text-shadow: 0 0 15px rgba(255,128,200,.3);
+    font-variant-numeric: tabular-nums;
+}
+
+#otp-timer {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.progress-track {
+    width: 100%;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(255,255,255,.09);
+}
+
+#otp-bar {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,var(--accent),var(--accent2));
+    box-shadow: 0 0 10px rgba(255,128,200,.35);
+    transition: width .2s linear;
+}
+
+#otp-msg {
+    min-height: 24px;
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    color: #a6ffe0;
+}
+
+/* NEW: RIGHT-SIDE SAVED CODES OPTION */
+
+.saved-codes-btn {
+    display: none;
+    position: absolute;
+    top: 39px;
+    right: 27px;
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255,128,200,.4);
+    background: rgba(10,8,24,.45);
+    color: var(--accent);
+    font-size: 25px;
+    cursor: pointer;
+    z-index: 10;
+    transition: .25s;
+    box-shadow: 0 0 18px rgba(255,128,200,.08);
+}
+
+.container.auth-open .saved-codes-btn {
+    display: grid;
+    place-items: center;
+}
+
+.saved-codes-btn:hover {
+    background: rgba(255,128,200,.12);
+    box-shadow: 0 0 22px rgba(255,128,200,.25);
+    transform: scale(1.06);
+}
+
+.saved-codes-btn:active {
+    transform: scale(.96);
+}
+
+/* NEW: SAVED CODES POPUP */
+
+.codes-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    padding: 20px;
+    background: rgba(5,4,15,.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    align-items: center;
+    justify-content: center;
+}
+
+.codes-modal.open {
+    display: flex;
+    animation: screenEnter .3s ease both;
+}
+
+.codes-panel {
+    width: min(365px,100%);
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 25px 20px;
+    border: 1px solid rgba(255,128,200,.4);
+    border-radius: 24px;
+    background: rgba(35,18,43,.97);
+    box-shadow: 0 20px 70px rgba(0,0,0,.5);
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent2) transparent;
+}
+
+.codes-panel h3 {
+    text-align: center;
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.codes-description {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0 0 20px;
+}
+
+.saved-code {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    margin: 8px 0;
+    border: 1px solid rgba(255,128,200,.17);
+    border-radius: 10px;
+    background: rgba(6,10,18,.55);
+    color: #fff;
+    font-family: Consolas, monospace;
+    font-size: 19px;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+.saved-code button {
+    flex-shrink: 0;
+    padding: 7px 9px;
+    border: 1px solid rgba(255,128,200,.22);
+    border-radius: 7px;
+    background: rgba(255,128,200,.09);
+    color: var(--accent);
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: .5px;
+    cursor: pointer;
+}
+
+.saved-code button:active {
+    transform: scale(.96);
+}
+
+.codes-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.codes-actions button {
+    flex: 1;
+    min-height: 43px;
+    border: 0;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    cursor: pointer;
+}
+
+#copy-all-codes {
+    color: #1c1028;
+    background: linear-gradient(110deg,#ff80c8,#9b8cff);
+}
+
+#close-codes {
+    color: #f3f7ff;
+    background: rgba(255,255,255,.09);
+    border: 1px solid rgba(255,128,200,.25);
+}
+
+#codes-msg {
+    min-height: 14px;
+    margin-top: 12px;
+    text-align: center;
+    color: #a6ffe0;
+    font-size: 11px;
+}
+
+@media (max-width: 380px) {
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        padding: 26px 21px;
+        max-height: calc(100dvh - 24px);
+    }
+
+    #otp-code {
+        letter-spacing: 3px;
+    }
+
+    .saved-codes-btn {
+        top: 35px;
+        right: 22px;
+        width: 48px;
+        height: 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+select,.manage input,.manage textarea{width:100%;height:47px;padding:0 13px;margin-bottom:12px;background:rgba(6,10,18,.65);border:1px solid rgba(255,128,200,.20);border-radius:10px;color:white;outline:none;font-size:14px}
+.manage textarea{height:74px;padding:12px 13px;resize:vertical}
+.ghost{width:100%;height:43px;margin-top:10px;border:1px solid rgba(255,128,200,.30);border-radius:10px;background:rgba(255,255,255,.06);color:#f3f7ff;font-size:11px;font-weight:800;letter-spacing:1.2px;cursor:pointer}
+.manage{margin-top:16px;text-align:left}
+.setup-note{font-size:11px;line-height:1.6;color:#ffd7ef;text-align:center;margin:0 0 16px}
+#login-btn:disabled{opacity:.55}
+.import-label{display:block;text-align:center;margin-top:10px;font-size:11px;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="container" id="main-container">
+
+    <!-- SAVED CODES BUTTON: ONLY VISIBLE ON AUTHENTICATOR SCREEN -->
+    <button
+        id="saved-codes-btn"
+        class="saved-codes-btn"
+        type="button"
+        aria-label="Open saved codes"
+        title="Backup Codes"
+    >▤</button>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="screen active">
+
+        <div class="brand">
+            <div class="logo">✿</div>
+        </div>
+
+        <h2>HEY MAN</h2>
+
+        <p class="sub">
+            Pick up right where you left off.<br>
+            Your space is ready.
+        </p>
+
+        <label class="field" for="username-input">
+            USERNAME / EMAIL
+        </label>
+
+        <div class="inputwrap">
+            <input
+                id="username-input"
+                type="text"
+                placeholder="USERNAME"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+            >
+        </div>
+
+        <label class="field" for="password-input">
+            PASSWORD
+        </label>
+
+        <div class="inputwrap">
+            <input
+                id="password-input"
+                type="password"
+                placeholder="PASSWORD"
+                autocomplete="current-password"
+                required
+            >
+        </div>
+
+        <div id="confirm-wrap" style="display:none">
+            <label class="field" for="confirm-input">CONFIRM PASSWORD</label>
+            <div class="inputwrap">
+                <input id="confirm-input" type="password" placeholder="CONFIRM PASSWORD" autocomplete="new-password">
+            </div>
+        </div>
+
+        <p class="setup-note" id="setup-note"></p>
+
+        <button class="submit" id="login-btn" type="button">
+            LET'S GO ✦
+        </button>
+
+        <div class="foot">
+            <span class="dot"></span>
+            <span>MADE FOR KAMZ</span>
+        </div>
+
+        <div class="status" id="login-msg" role="status" aria-live="polite">
+            AURORA LOGIN 
+        </div>
+
+    </div>
+
+    <!-- AUTHENTICATOR SCREEN -->
+    <div id="auth-screen" class="screen">
+
+        <div class="brand">
+            <div class="logo">✿</div>
+        </div>
+
+        <h2>Authenticator</h2>
+
+        <p class="sub">
+            Your Verification Code Is Ready.<br>
+            Keep Your Code Private And Secure.
+        </p>
+
+        <div class="data-box">
+            <span class="data-label">VERIFICATION CODE</span>
+
+            <span id="otp-code">------</span>
+
+            <span id="otp-timer">Loading...</span>
+
+            <div class="progress-track">
+                <div id="otp-bar"></div>
+            </div>
+        </div>
+
+        <button class="submit" id="copy-code" type="button">
+            COPY ✦
+        </button>
+
+        <select id="account-select" style="display:none" aria-label="Account"></select>
+
+        <button class="ghost" id="manage-toggle" type="button">KEY / BACKUP CODES SET KORO</button>
+        <button class="ghost" id="lock-btn" type="button">LOCK 🔒</button>
+
+        <div class="manage" id="manage-panel" style="display:none">
+            <label class="field" for="acct-name">ACCOUNT NAME</label>
+            <input id="acct-name" type="text" placeholder="Google / Facebook" autocomplete="off">
+            <label class="field" for="acct-secret">TOTP SECRET (BASE32)</label>
+            <input id="acct-secret" type="password" placeholder="SECRET KEY" autocomplete="off">
+            <button class="submit" id="add-account" type="button">SAVE KEY ✦</button>
+            <div style="height:16px"></div>
+            <label class="field" for="backup-input">BACKUP CODES (MAX 10 TA, EK LINE-E EKTA)</label>
+            <textarea id="backup-input" placeholder="xxxx-xxxx" autocomplete="off"></textarea>
+            <button class="submit" id="add-backup" type="button">SAVE BACKUP CODES ✦</button>
+            <div style="height:16px"></div>
+            <label class="field" for="vault-password-label">PASSWORD NAME</label>
+            <input id="vault-password-label" type="text" placeholder="Google" autocomplete="off">
+            <label class="field" for="vault-password">PASSWORD RAKHO</label>
+            <input id="vault-password" type="password" placeholder="PASSWORD" autocomplete="off">
+            <button class="submit" id="save-password" type="button">SAVE PASSWORD ✦</button>
+            <div style="height:16px"></div>
+            <label class="field" for="new-password">NOTUN PASSWORD</label>
+            <input id="new-password" type="password" placeholder="NEW PASSWORD" autocomplete="new-password">
+            <label class="field" for="new-password-confirm">CONFIRM NOTUN PASSWORD</label>
+            <input id="new-password-confirm" type="password" placeholder="CONFIRM NEW PASSWORD" autocomplete="new-password">
+            <button class="submit" id="change-password" type="button">CHANGE PASSWORD ✦</button>
+            <button class="ghost" id="export-vault" type="button">EXPORT ENCRYPTED VAULT.JSON</button>
+            <label class="import-label">Import vault.json
+                <input id="import-vault" type="file" accept=".json,application/json" hidden>
+            </label>
+            <div class="status" id="manage-msg" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="status" id="otp-msg" role="status" aria-live="polite"></div>
+
+    </div>
+
+</div>
+
+<!-- SAVED CODES POPUP -->
+<div
+    id="codes-modal"
+    class="codes-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="codes-title"
+>
+    <div class="codes-panel">
+
+        <h3 id="codes-title">BACKUP Codes</h3>
+
+        <p class="codes-description">
+            Your saved codes in one place.
+        </p>
+
+        <div id="saved-password-box" style="display:none">
+            <p class="codes-description" id="saved-password-label">PASSWORD</p>
+            <div class="saved-code">
+                <span id="saved-password-value">••••••••••</span>
+                <button id="show-password" type="button">SHOW</button>
+                <button id="copy-password" type="button">COPY</button>
+            </div>
+        </div>
+
+        <div id="saved-code-list"></div>
+
+        <div class="codes-actions">
+            
+
+            <button id="close-codes" type="button">
+                CLOSE
+            </button>
+        </div>
+
+        <div id="codes-msg" role="status" aria-live="polite"></div>
+
+    </div>
+</div>
+
+<script>
+"use strict";
+/* AURORA Authenticator — Strong edition
+   Security model:
+   - No username, password, TOTP secret or backup code exists in this file.
+   - The vault is encrypted with AES-256-GCM. The key is derived from the
+     user's password with PBKDF2-HMAC-SHA256, 600,000 iterations, random
+     32-byte salt, random 12-byte IV (re-generated on every save).
+   - Only ciphertext is stored (localStorage and/or vault.json). Anyone who
+     downloads the page or the vault file gets ciphertext only; guessing the
+     password costs ~600k PBKDF2 rounds per attempt.
+   - Decryption happens only in this browser tab. Nothing is sent anywhere.
+*/
+const VAULT_KEY = "aurora_vault_v1";
+const FAIL_KEY = "aurora_fail_v1";
+const ITERATIONS = 600000;
+const AUTO_LOCK_MS = 2 * 60 * 1000;
+
+const $ = id => document.getElementById(id);
+const mainContainer = $("main-container"), loginScreen = $("login-screen"),
+  authScreen = $("auth-screen"), usernameInput = $("username-input"),
+  passInput = $("password-input"), confirmWrap = $("confirm-wrap"),
+  confirmInput = $("confirm-input"), loginBtn = $("login-btn"),
+  loginMsg = $("login-msg"), setupNote = $("setup-note");
+
+let vault = null;          // decrypted vault object, memory only
+let vaultKey = null;       // CryptoKey, memory only
+let vaultSalt = null;      // Uint8Array
+let lockTimer = null;
+let busy = false;
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function storedBlob() {
+  try { const raw = localStorage.getItem(VAULT_KEY); return raw ? JSON.parse(raw) : null; }
+  catch { return null; }
+}
+async function remoteBlob() {
+  // Optional: an encrypted vault.json committed next to this page (ciphertext only).
+  try {
+    const r = await fetch("vault.json", { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return (j && j.v === 1 && j.data) ? j : null;
+  } catch { return null; }
+}
+let activeBlob = storedBlob();
+
+async function deriveKey(password, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function encryptVault() {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, vaultKey,
+    enc.encode(JSON.stringify(vault)));
+  return { v: 1, kdf: "PBKDF2-SHA256", iter: ITERATIONS, salt: b64(vaultSalt), iv: b64(iv), data: b64(data) };
+}
+async function saveVault() {
+  activeBlob = await encryptVault();
+  localStorage.setItem(VAULT_KEY, JSON.stringify(activeBlob));
+}
+async function decryptBlob(blob, password) {
+  const salt = unb64(blob.salt);
+  const key = await deriveKey(password, salt);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: unb64(blob.iv) }, key, unb64(blob.data)); // throws on wrong password
+  return { obj: JSON.parse(dec.decode(plain)), key, salt };
+}
+
+function passwordProblem(pw, username) {
+  if (pw.length < 11) return "Password kompokkhe 11 character dao.";
+  const types = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(r => r.test(pw)).length;
+  if (types < 3 && pw.length < 16) return "Boro hater, choto hater, number, symbol — kompokkhe 3 rokom use koro, ba 16+ character passphrase dao.";
+  if (username && pw.toLowerCase().includes(username.toLowerCase())) return "Password-e username rekho na.";
+  if (/^(.)\1+$/.test(pw) || /12345|password|qwerty|kamrul/i.test(pw)) return "Ei password khub shohoj — onno dao.";
+  return null;
+}
+function failState() {
+  try { return JSON.parse(localStorage.getItem(FAIL_KEY)) || { n: 0, until: 0 }; }
+  catch { return { n: 0, until: 0 }; }
+}
+function registerFail() {
+  const f = failState(); f.n += 1;
+  const wait = Math.min(300, Math.pow(2, f.n - 1) * 5); // 5s,10s,20s... max 5min
+  f.until = Date.now() + wait * 1000;
+  localStorage.setItem(FAIL_KEY, JSON.stringify(f));
+  return wait;
+}
+
+function refreshMode() {
+  const setup = !activeBlob;
+  confirmWrap.style.display = setup ? "" : "none";
+  loginBtn.textContent = setup ? "CREATE VAULT ✦" : "LET'S GO ✦";
+  setupNote.textContent = setup
+    ? "FIRST TIME — ekta STRONG password set koro. Password bhule gele vault ar khulbe na, keu recover korte parbe na."
+    : "AURORA LOGIN — ENCRYPTED VAULT";
+  passInput.autocomplete = setup ? "new-password" : "current-password";
+}
+
+async function attemptLogin() {
+  if (busy) return;
+  if (!crypto.subtle) { loginMsg.textContent = "HTTPS page lagbe — secure connection chara encryption hobe na."; return; }
+  const username = usernameInput.value.trim();
+  const password = passInput.value;
+  if (!username || !password) { loginMsg.textContent = "Username ar password dao."; return; }
+  const f = failState();
+  if (Date.now() < f.until) {
+    loginMsg.textContent = "Ektu wait koro — " + Math.ceil((f.until - Date.now()) / 1000) + "s por try koro.";
+    return;
+  }
+  busy = true; loginBtn.disabled = true; loginMsg.textContent = "Unlocking…";
+  try {
+    if (!activeBlob) { // first-time setup
+      if (password !== confirmInput.value) throw new Error("Dui password mile nai.");
+      const problem = passwordProblem(password, username);
+      if (problem) throw new Error(problem);
+      vaultSalt = crypto.getRandomValues(new Uint8Array(32));
+      vaultKey = await deriveKey(password, vaultSalt);
+      vault = { username, accounts: [], backupCodes: [], created: new Date().toISOString() };
+      await saveVault();
+    } else {
+      const out = await decryptBlob(activeBlob, password); // wrong password => throw
+      if (out.obj.username !== username) throw new Error("wrong");
+      vault = out.obj; vaultKey = out.key; vaultSalt = out.salt;
+    }
+    localStorage.removeItem(FAIL_KEY);
+    loginMsg.textContent = "";
+    showAuth();
+  } catch (e) {
+    const setup = !activeBlob;
+    if (setup) { loginMsg.textContent = e.message || "Holo na, abar try koro."; }
+    else {
+      const wait = registerFail();
+      loginMsg.textContent = "Username ba password bhul. " + wait + "s wait koro.";
+    }
+    vault = null; vaultKey = null;
+  } finally {
+    busy = false; loginBtn.disabled = false;
+    passInput.value = ""; confirmInput.value = "";
+  }
+}
+
+function showAuth() {
+  loginScreen.classList.remove("active");
+  authScreen.classList.add("active");
+  mainContainer.classList.add("auth-open");
+  usernameInput.value = "";
+  renderAccounts(); renderBackupCodes(); renderSavedPassword(); updateOTP(); armAutoLock();
+}
+function lock() {
+  vault = null; vaultKey = null; vaultSalt = null;
+  clearTimeout(lockTimer);
+  $("otp-code").textContent = "------";
+  authScreen.classList.remove("active");
+  loginScreen.classList.add("active");
+  mainContainer.classList.remove("auth-open");
+  $("codes-modal").classList.remove("open");
+  refreshMode();
+}
+function armAutoLock() {
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(lock, AUTO_LOCK_MS);
+}
+["click", "keydown", "touchstart"].forEach(ev =>
+  document.addEventListener(ev, () => { if (vault) armAutoLock(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && vault) { clearTimeout(lockTimer); lockTimer = setTimeout(lock, 60000); }
+  else if (vault) armAutoLock();
+});
+
+/* ---------- TOTP (RFC 6238, SHA-1, 6 digits, 30s) ---------- */
+function base32Decode(input) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = String(input).toUpperCase().replace(/[\s=-]/g, "");
+  if (!clean || !/^[A-Z2-7]+$/.test(clean)) throw new Error("Secret thik na — Base32 secret dao.");
+  let bits = 0, value = 0; const out = [];
+  for (const ch of clean) {
+    value = (value << 5) | alphabet.indexOf(ch); bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 0xff); bits -= 8; }
+  }
+  if (!out.length) throw new Error("Secret thik na.");
+  return new Uint8Array(out);
+}
+function sha1(message) {
+  const length = message.length;
+  const paddedLength = Math.ceil((length + 9) / 64) * 64;
+  const data = new Uint8Array(paddedLength);
+  data.set(message); data[length] = 0x80;
+  const view = new DataView(data.buffer);
+  view.setUint32(paddedLength - 8, Math.floor(length * 8 / 0x100000000));
+  view.setUint32(paddedLength - 4, (length * 8) >>> 0);
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  const w = new Uint32Array(80), rot = (x, n) => (x << n) | (x >>> (32 - n));
+  for (let o = 0; o < paddedLength; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(o + i * 4);
+    for (let i = 16; i < 80; i++) w[i] = rot(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1) >>> 0;
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      let f, k;
+      if (i < 20) { f = (b & c) | (~b & d); k = 0x5A827999; }
+      else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      const t = (rot(a, 5) + f + e + k + w[i]) >>> 0;
+      e = d; d = c; c = rot(b, 30) >>> 0; b = a; a = t;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  const out = new Uint8Array(20), rv = new DataView(out.buffer);
+  [h0, h1, h2, h3, h4].forEach((v, i) => rv.setUint32(i * 4, v));
+  return out;
+}
+function hmacSha1(key, message) {
+  if (key.length > 64) key = sha1(key);
+  const inner = new Uint8Array(64 + message.length), outer = new Uint8Array(64 + 20);
+  for (let i = 0; i < 64; i++) {
+    const kb = i < key.length ? key[i] : 0;
+    inner[i] = kb ^ 0x36; outer[i] = kb ^ 0x5c;
+  }
+  inner.set(message, 64); outer.set(sha1(inner), 64);
+  return sha1(outer);
+}
+function generateOTP(secret, now = Date.now()) {
+  const counter = Math.floor(now / 30000);
+  const msg = new Uint8Array(8), view = new DataView(msg.buffer);
+  view.setUint32(0, Math.floor(counter / 0x100000000));
+  view.setUint32(4, counter >>> 0);
+  const hash = hmacSha1(base32Decode(secret), msg);
+  const off = hash[19] & 0x0f;
+  const binary = ((hash[off] & 0x7f) << 24) | (hash[off + 1] << 16) | (hash[off + 2] << 8) | hash[off + 3];
+  return String(binary % 1000000).padStart(6, "0");
+}
+function currentAccount() {
+  if (!vault || !vault.accounts.length) return null;
+  const sel = $("account-select");
+  return vault.accounts[Number(sel.value || 0)] || vault.accounts[0];
+}
+function updateOTP() {
+  if (!vault) return;
+  const codeEl = $("otp-code"), timerEl = $("otp-timer"), bar = $("otp-bar");
+  const acct = currentAccount();
+  const remaining = 30 - (Math.floor(Date.now() / 1000) % 30);
+  bar.style.width = (remaining / 30 * 100) + "%";
+  if (!acct) {
+    codeEl.textContent = "------";
+    timerEl.textContent = "Niche KEY SET kore secret add koro";
+    return;
+  }
+  try {
+    codeEl.textContent = generateOTP(acct.secret);
+    timerEl.textContent = acct.name + " • " + remaining + "s baki";
+  } catch (e) { codeEl.textContent = "------"; timerEl.textContent = e.message; }
+}
+setInterval(() => { if (vault && authScreen.classList.contains("active")) updateOTP(); }, 250);
+
+function renderAccounts() {
+  const sel = $("account-select");
+  sel.innerHTML = "";
+  vault.accounts.forEach((a, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = a.name; sel.appendChild(o);
+  });
+  sel.style.display = "none";
+}
+function renderBackupCodes() {
+  const list = $("saved-code-list"), msg = $("codes-msg");
+  list.innerHTML = "";
+  if (!vault.backupCodes.length) {
+    const p = document.createElement("p");
+    p.className = "codes-description";
+    p.textContent = "Backup code nai — niche add koro.";
+    list.appendChild(p);
+  }
+  vault.backupCodes.forEach(code => {
+    const row = document.createElement("div"); row.className = "saved-code";
+    const span = document.createElement("span"); span.textContent = code;
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "COPY";
+    btn.addEventListener("click", async () => {
+      msg.textContent = await copyText(code) ? "Copied ✦" : "Copy holo na";
+    });
+    row.append(span, btn); list.appendChild(row);
+  });
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
+/* ---------- wiring ---------- */
+loginBtn.addEventListener("click", attemptLogin);
+usernameInput.addEventListener("keydown", e => { if (e.key === "Enter") passInput.focus(); });
+passInput.addEventListener("keydown", e => { if (e.key === "Enter") (confirmWrap.style.display === "none" ? attemptLogin() : confirmInput.focus()); });
+confirmInput.addEventListener("keydown", e => { if (e.key === "Enter") attemptLogin(); });
+$("copy-code").addEventListener("click", async () => {
+  const code = $("otp-code").textContent, msg = $("otp-msg");
+  msg.textContent = (code !== "------" && await copyText(code)) ? "Copied ✦" : "Copy holo na";
+  setTimeout(() => msg.textContent = "", 1500);
+});
+$("account-select").addEventListener("change", updateOTP);
+$("saved-codes-btn").addEventListener("click", () => { renderBackupCodes(); $("codes-modal").classList.add("open"); });
+$("close-codes").addEventListener("click", () => $("codes-modal").classList.remove("open"));
+$("lock-btn").addEventListener("click", lock);
+$("manage-toggle").addEventListener("click", () => {
+  const p = $("manage-panel");
+  p.style.display = p.style.display === "none" ? "" : "none";
+});
+$("add-account").addEventListener("click", async () => {
+  const name = $("acct-name").value.trim() || "Account";
+  const secret = $("acct-secret").value.trim();
+  const msg = $("manage-msg");
+  try { base32Decode(secret); } catch (e) { msg.textContent = e.message; return; }
+  vault.accounts = [{ name, secret: secret.toUpperCase().replace(/[\s=-]/g, "") }];
+  await saveVault();
+  $("acct-name").value = ""; $("acct-secret").value = "";
+  renderAccounts(); updateOTP();
+  msg.textContent = "Key save hoyeche, encrypted ✦";
+});
+$("add-backup").addEventListener("click", async () => {
+  const lines = $("backup-input").value.split(/\s+/).map(s => s.trim()).filter(Boolean).slice(0, 10);
+  if (!lines.length) return;
+  vault.backupCodes = lines;
+  await saveVault();
+  $("backup-input").value = "";
+  renderBackupCodes();
+  $("manage-msg").textContent = lines.length + " backup code encrypted save ✦";
+});
+
+$("change-password").addEventListener("click", async () => {
+  const pw = $("new-password").value, msg = $("manage-msg");
+  if (pw !== $("new-password-confirm").value) { msg.textContent = "Dui password mile nai."; return; }
+  const problem = passwordProblem(pw, vault.username);
+  if (problem) { msg.textContent = problem; return; }
+  vaultSalt = crypto.getRandomValues(new Uint8Array(32));
+  vaultKey = await deriveKey(pw, vaultSalt);
+  await saveVault();
+  $("new-password").value = ""; $("new-password-confirm").value = "";
+  msg.textContent = "Password change hoyeche ✦ Ekhon theke notun password diye unlock koro.";
+});
+
+function renderSavedPassword() {
+  const box = $("saved-password-box"), val = $("saved-password-value");
+  const sp = vault && vault.savedPassword;
+  box.style.display = sp && sp.value ? "" : "none";
+  if (sp && sp.value) {
+    $("saved-password-label").textContent = sp.label || "PASSWORD";
+    val.textContent = "••••••••••";
+    val.dataset.shown = "";
+  }
+}
+$("show-password").addEventListener("click", () => {
+  const val = $("saved-password-value"), sp = vault.savedPassword;
+  const show = !val.dataset.shown;
+  val.textContent = show ? sp.value : "••••••••••";
+  val.dataset.shown = show ? "1" : "";
+  $("show-password").textContent = show ? "HIDE" : "SHOW";
+});
+$("copy-password").addEventListener("click", async () => {
+  $("codes-msg").textContent = await copyText(vault.savedPassword.value) ? "Password copied ✦" : "Copy holo na";
+});
+$("save-password").addEventListener("click", async () => {
+  const value = $("vault-password").value;
+  if (!value) { $("manage-msg").textContent = "Password dao."; return; }
+  vault.savedPassword = { label: $("vault-password-label").value.trim() || "PASSWORD", value };
+  await saveVault();
+  $("vault-password").value = "";
+  renderSavedPassword();
+  $("manage-msg").textContent = "Password encrypted save hoyeche ✦ Backup Codes-e paba.";
+});
+$("export-vault").addEventListener("click", async () => {
+  const blob = await encryptVault();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(blob, null, 2)], { type: "application/json" }));
+  a.download = "vault.json"; a.click();
+  URL.revokeObjectURL(a.href);
+  $("manage-msg").textContent = "vault.json download holo — eta encrypted, GitHub-e rakha jabe.";
+});
+$("import-vault").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.v !== 1 || !j.data || !j.salt || !j.iv) throw new Error("bad");
+    activeBlob = j;
+    localStorage.setItem(VAULT_KEY, JSON.stringify(j));
+    lock();
+    loginMsg.textContent = "Vault import holo — password diye unlock koro.";
+  } catch { $("manage-msg").textContent = "File ta vault.json na."; }
+  e.target.value = "";
+});
+
+(async () => {
+  if (!activeBlob) {
+    const remote = await remoteBlob();
+    if (remote) { activeBlob = remote; localStorage.setItem(VAULT_KEY, JSON.stringify(remote)); }
+  }
+  refreshMode();
+})();
+
+</script>
+</body>
+</html>
